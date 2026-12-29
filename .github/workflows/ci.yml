@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B verify
+      - run: docker build -t alertas-api:ci .
+      - name: Confere os manifests do Kubernetes
+        run: |
+          cp k8s/local/secrets.env.example k8s/local/secrets.env
+          kubectl kustomize k8s/local > /dev/null
