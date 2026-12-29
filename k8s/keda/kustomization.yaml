@@ -1,0 +1,7 @@
+# k8s/local + worker escalado pelo tamanho da fila. Precisa do KEDA instalado (veja o README).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: alertas
+resources:
+  - ../local
+  - worker-escala.yaml
