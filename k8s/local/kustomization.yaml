@@ -17,6 +17,8 @@ configMapGenerator:
       # Chaves de mentira, aceitas pelo Floci
       - AWS_ACCESS_KEY_ID=test
       - AWS_SECRET_ACCESS_KEY=test
+      - S3_PATH_STYLE=true
+      - S3_ENDPOINT_PUBLICO=http://localhost:4566
 # O kustomize põe um hash no nome do Secret: mudou o valor, os pods são recriados sozinhos.
 secretGenerator:
   - name: api-segredos

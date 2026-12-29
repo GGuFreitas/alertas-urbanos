@@ -22,6 +22,8 @@ x-ambiente: &ambiente
   AWS_REGION: us-east-1
   AWS_ACCESS_KEY_ID: test
   AWS_SECRET_ACCESS_KEY: test
+  S3_PATH_STYLE: "true"
+  S3_ENDPOINT_PUBLICO: http://localhost:4566   # o endereço que o navegador alcança
 
 services:
   db:
@@ -43,9 +45,13 @@ services:
     environment:
       FLOCI_HOSTNAME: floci
       FLOCI_STORAGE_MODE: memory   # recomeça limpo, e os scripts recriam tudo
+      FLOCI_SERVICES_LAMBDA_INIT_TIMEOUT_SECONDS: 60   # a JVM demora em máquina ocupada
     ports: ["127.0.0.1:4566:4566"]
     volumes:
       - ./infra/floci/01-eventos.sh:/etc/floci/init/ready.d/01-eventos.sh:ro
+      - ./infra/floci/02-buckets.sh:/etc/floci/init/ready.d/02-buckets.sh:ro
+      # Cada Lambda roda em um container próprio. Este acesso dá controle do Docker da máquina: só para uso local.
+      - /var/run/docker.sock:/var/run/docker.sock
 
   api:
     <<: *app
@@ -61,6 +67,15 @@ services:
       <<: *ambiente
       WORKER_ATIVO: "true"
       ALERTAS_TOPICO_ARN: arn:aws:sns:us-east-1:000000000000:alertas
+
+  # Compila as Lambdas, publica no Floci e termina.
+  funcoes:
+    build: ./funcoes
+    image: alertas-funcoes:dev
+    depends_on:
+      floci:
+        condition: service_healthy
+    environment: *ambiente
 
 volumes:
   dados:

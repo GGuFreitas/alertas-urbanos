@@ -6,3 +6,4 @@ configMapGenerator:
   - name: floci-scripts
     files:
       - 01-eventos.sh
+      - 02-buckets.sh
