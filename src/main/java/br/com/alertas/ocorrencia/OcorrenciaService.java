@@ -1,5 +1,7 @@
 package br.com.alertas.ocorrencia;
 
+import br.com.alertas.alerta.CaixaDeSaida;
+import br.com.alertas.alerta.TipoAlerta;
 import br.com.alertas.comum.NaoEncontradoException;
 import br.com.alertas.regiao.Regiao;
 import br.com.alertas.regiao.RegiaoRepository;
@@ -18,10 +20,13 @@ public class OcorrenciaService {
 
     private final OcorrenciaRepository ocorrencias;
     private final RegiaoRepository regioes;
+    private final CaixaDeSaida saida;
 
-    public OcorrenciaService(OcorrenciaRepository ocorrencias, RegiaoRepository regioes) {
+    public OcorrenciaService(OcorrenciaRepository ocorrencias, RegiaoRepository regioes,
+            CaixaDeSaida saida) {
         this.ocorrencias = ocorrencias;
         this.regioes = regioes;
+        this.saida = saida;
     }
 
     @Transactional
@@ -29,8 +34,13 @@ public class OcorrenciaService {
             String descricao) {
         Regiao regiao = regioes.findById(regiaoId)
                 .orElseThrow(() -> new NaoEncontradoException("Região não encontrada"));
-        // FASE 2: é aqui que ocorrências CRITICA vão publicar um evento para virar alerta.
-        return ocorrencias.save(new Ocorrencia(regiao, autorId, tipo, severidade, descricao));
+        Ocorrencia ocorrencia = ocorrencias.save(new Ocorrencia(regiao, autorId, tipo, severidade, descricao));
+        if (severidade == Severidade.CRITICA) {
+            // Mesma transação: ou grava a ocorrência e o evento, ou nenhum dos dois.
+            saida.registrar(TipoAlerta.OCORRENCIA_CRITICA, regiaoId, ocorrencia.getId(),
+                    "Ocorrência crítica (" + tipo + ") em " + regiao.getNome() + "/" + regiao.getUf());
+        }
+        return ocorrencia;
     }
 
     @Transactional(readOnly = true)
