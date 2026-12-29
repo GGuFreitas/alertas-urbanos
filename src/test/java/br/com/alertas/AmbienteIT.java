@@ -30,6 +30,7 @@ import org.testcontainers.utility.MountableFile;
         "app.worker.ativo=true",
         "app.alertas.topico-arn=arn:aws:sns:us-east-1:000000000000:alertas",
         "app.alertas.intervalo-publicacao=200ms",
+        "spring.cloud.aws.s3.path-style-access-enabled=true",
         "spring.cloud.aws.region.static=us-east-1",
         "spring.cloud.aws.credentials.access-key=test",
         "spring.cloud.aws.credentials.secret-key=test"
@@ -44,6 +45,8 @@ abstract class AmbienteIT {
             .withEnv("FLOCI_STORAGE_MODE", "memory")
             .withCopyFileToContainer(MountableFile.forHostPath("infra/floci/01-eventos.sh", 0755),
                     "/etc/floci/init/ready.d/01-eventos.sh")
+            .withCopyFileToContainer(MountableFile.forHostPath("infra/floci/02-buckets.sh", 0755),
+                    "/etc/floci/init/ready.d/02-buckets.sh")
             .waitingFor(Wait.forHealthcheck());
 
     static {
@@ -53,8 +56,9 @@ abstract class AmbienteIT {
 
     @DynamicPropertySource
     static void aws(DynamicPropertyRegistry props) {
-        props.add("spring.cloud.aws.endpoint",
-                () -> "http://" + floci.getHost() + ":" + floci.getMappedPort(4566));
+        String endpoint = "http://" + floci.getHost() + ":" + floci.getMappedPort(4566);
+        props.add("spring.cloud.aws.endpoint", () -> endpoint);
+        props.add("app.arquivos.endpoint-publico", () -> endpoint);
     }
 
     @Autowired
