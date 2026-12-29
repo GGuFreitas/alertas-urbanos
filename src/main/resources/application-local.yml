@@ -5,3 +5,16 @@ DB_PASSWORD: alertas
 JWT_SECRET: somente-para-desenvolvimento-local-0123456789
 OPERADOR_EMAIL: operador@local.dev
 OPERADOR_SENHA: operador123
+
+# Na IDE, um processo só faz os dois papéis. Suba antes: docker compose up -d db floci
+WORKER_ATIVO: true
+ALERTAS_TOPICO_ARN: arn:aws:sns:us-east-1:000000000000:alertas
+spring:
+  cloud:
+    aws:
+      endpoint: http://localhost:4566
+      region:
+        static: us-east-1
+      credentials:
+        access-key: test
+        secret-key: test
