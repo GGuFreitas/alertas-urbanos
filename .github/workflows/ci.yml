@@ -16,17 +16,28 @@ jobs:
           java-version: 21
           cache: maven
       - run: mvn -B verify
+      - run: mvn -B -f funcoes/pom.xml verify
       - run: docker build -t alertas-api:ci .
       - name: Confere os manifests do Kubernetes
         run: |
           cp k8s/local/secrets.env.example k8s/local/secrets.env
           kubectl kustomize k8s/keda > /dev/null   # inclui k8s/local
 
+  ponta-a-ponta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose up --build -d
+      - run: bash scripts/ponta-a-ponta.sh
+      - name: Logs, se algo falhou
+        if: failure()
+        run: docker compose logs --tail 200
+
   terraform:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        pasta: [fase-0-conta, fase-2-eventos]
+        pasta: [fase-0-conta, fase-2-eventos, fase-3-serverless]
     defaults:
       run:
         working-directory: infra/terraform/${{ matrix.pasta }}
