@@ -24,7 +24,7 @@ O sistema cresce em fases. Cada uma resolve um problema que a anterior deixou.
 
 ### Próximos passos
 1. `GET /api/usuarios/eu`, que devolve o usuário logado.
-2. Tabela `historico_status` (migration `V2__`): quem mudou, de qual status para qual, e quando. Grave na mesma transação da mudança.
+2. Tabela `historico_status` (em uma migration nova): quem mudou, de qual status para qual, e quando. Grave na mesma transação da mudança.
 3. Documentação OpenAPI com springdoc.
 4. Um teste de integração para cada item acima.
 
@@ -44,6 +44,25 @@ Em `infra/terraform/fase-1`, crie VPC, RDS em sub-rede privada, ECS Fargate e AL
 5. EventBridge Scheduler verifica a cada 15 minutos se algum sensor parou.
 6. Padrão **outbox**: grave a ocorrência e o evento na mesma transação e publique depois.
 7. Escale o worker pelo tamanho da fila com KEDA.
+
+### Leia o código nesta ordem
+1. `infra/floci/01-eventos.sh`: filas, tópico e agendamento.
+2. `Sensor`: quando uma leitura vira alerta, sem Spring.
+3. `LeituraController`, `ConsumidorDeLeituras` e `SensorService`.
+4. `CaixaDeSaida`, `PublicadorDeEventos` e `ConsumidorDeAlertas`.
+5. As decisões em [docs/adr](adr).
+
+### Quebre de propósito
+| Faça isto | Observe |
+|---|---|
+| `docker compose stop worker` e envie leituras | a API continua respondendo 202. Com `start`, tudo é processado |
+| Envie leitura de um sensor que não existe | depois de 3 tentativas (cerca de 1 min 30 s), ela aparece em `leituras-dlq` |
+| Envie a mesma leitura duas vezes, com o mesmo `id` | uma linha só em `leitura` |
+| `docker compose stop floci` e registre uma ocorrência CRITICA | ela é gravada, e o evento espera em `evento_saida` |
+
+### Próximos passos
+1. Apagar de `evento_saida` o que foi publicado há mais de 7 dias.
+2. Alarme no CloudWatch quando uma DLQ tiver mensagem.
 
 **Pronto quando** você souber explicar: por que o consumidor precisa ser idempotente; visibility timeout; o que fazer com o que cai na DLQ; que problema o outbox resolve; SQS x Kafka.
 
