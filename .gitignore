@@ -1,0 +1,14 @@
+target/
+.idea/
+*.iml
+.vscode/
+
+# segredos
+.env
+k8s/local/secrets.env
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
