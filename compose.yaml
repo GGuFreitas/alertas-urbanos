@@ -1,5 +1,28 @@
-# Tudo:        docker compose up --build
-# Só o banco:  docker compose up -d db   (e rode a API pela IDE com o profile "local")
+# Tudo:             docker compose up --build
+# Só dependências:  docker compose up -d db floci   (e rode a API pela IDE com o profile "local")
+x-app: &app
+  build: .
+  image: alertas-api:dev
+  depends_on:
+    db:
+      condition: service_healthy
+    floci:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health/readiness"]
+    interval: 5s
+    start_period: 60s
+
+x-ambiente: &ambiente
+  DB_URL: jdbc:postgresql://db:5432/alertas
+  DB_USER: alertas
+  DB_PASSWORD: alertas
+  JWT_SECRET: somente-para-desenvolvimento-local-0123456789
+  AWS_ENDPOINT_URL: http://floci:4566
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+
 services:
   db:
     image: postgres:17-alpine
@@ -14,20 +37,30 @@ services:
       interval: 5s
       retries: 10
 
-  api:
-    build: .
-    image: alertas-api:dev
-    depends_on:
-      db:
-        condition: service_healthy
+  # Emulador da AWS. Só fica "healthy" depois que os scripts de infra/floci terminam.
+  floci:
+    image: floci/floci:2.7.0-compat
     environment:
-      DB_URL: jdbc:postgresql://db:5432/alertas
-      DB_USER: alertas
-      DB_PASSWORD: alertas
-      JWT_SECRET: somente-para-desenvolvimento-local-0123456789
+      FLOCI_HOSTNAME: floci
+      FLOCI_STORAGE_MODE: memory   # recomeça limpo, e os scripts recriam tudo
+    ports: ["127.0.0.1:4566:4566"]
+    volumes:
+      - ./infra/floci/01-eventos.sh:/etc/floci/init/ready.d/01-eventos.sh:ro
+
+  api:
+    <<: *app
+    environment:
+      <<: *ambiente
       OPERADOR_EMAIL: operador@local.dev
       OPERADOR_SENHA: operador123
     ports: ["127.0.0.1:8080:8080"]
+
+  worker:
+    <<: *app
+    environment:
+      <<: *ambiente
+      WORKER_ATIVO: "true"
+      ALERTAS_TOPICO_ARN: arn:aws:sns:us-east-1:000000000000:alertas
 
 volumes:
   dados:
