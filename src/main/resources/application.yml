@@ -1,0 +1,34 @@
+# Toda configuração que muda por ambiente vem de variável de ambiente.
+# A mesma imagem roda no Compose, no Kubernetes e na AWS.
+spring:
+  application:
+    name: alertas-api
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # quem cria tabela é o Flyway; o Hibernate só confere
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true      # /actuator/health/liveness e /readiness
+      group:
+        readiness:
+          include: readinessState,db
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    validade: 1h
+  operador-inicial:
+    email: ${OPERADOR_EMAIL:}
+    senha: ${OPERADOR_SENHA:}
