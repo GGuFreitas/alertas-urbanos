@@ -74,6 +74,11 @@
             <groupId>io.awspring.cloud</groupId>
             <artifactId>spring-cloud-aws-starter-sns</artifactId>
         </dependency>
+        <!-- Fotos e relatórios (S3) -->
+        <dependency>
+            <groupId>io.awspring.cloud</groupId>
+            <artifactId>spring-cloud-aws-starter-s3</artifactId>
+        </dependency>
         <!-- Saúde (probes do Kubernetes) e métricas no formato do Prometheus -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
