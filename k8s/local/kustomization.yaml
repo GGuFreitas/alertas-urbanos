@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: alertas
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - api.yaml
+  - hpa.yaml
+configMapGenerator:
+  - name: api-config
+    literals:
+      - DB_URL=jdbc:postgresql://postgres:5432/alertas
+# O kustomize põe um hash no nome do Secret: mudou o valor, os pods são recriados sozinhos.
+secretGenerator:
+  - name: api-segredos
+    envs: [secrets.env]
