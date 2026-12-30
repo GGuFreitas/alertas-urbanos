@@ -75,6 +75,25 @@ Em `infra/terraform/fase-1`, crie VPC, RDS em sub-rede privada, ECS Fargate e AL
 3. Lambda agendada gera o CSV mensal por região.
 4. Meça o cold start com e sem SnapStart.
 
+### Leia o código nesta ordem
+1. `FotoController` e `Arquivos`: a URL pré-assinada.
+2. `MiniaturaHandler` e `Miniatura`, em `funcoes/`.
+3. `RelatorioHandler` e `StatusHandler`.
+4. `funcoes/publicar-local.sh`, ao lado de `infra/terraform/fase-3-serverless`.
+5. As decisões 3 e 4 em [docs/adr](adr).
+
+### Quebre de propósito
+| Faça isto | Observe |
+|---|---|
+| Envie um arquivo de texto como `image/png` | a foto aparece sem miniatura, e o motivo está no log da função |
+| Chame `GET /status` depois de 5 minutos parado e de novo em seguida | a primeira chamada é o cold start |
+| Troque `BUCKET_MINIATURAS` para `alertas-fotos` em `publicar-local.sh` | a função se recusa a rodar, em vez de entrar em loop |
+
+### Próximos passos
+1. Medir o cold start com e sem SnapStart. O Floci não simula isso: precisa de conta na AWS.
+2. Trocar a senha do banco nas funções por autenticação do IAM no RDS.
+3. Apagar o registro de fotos que nunca foram enviadas.
+
 **Pronto quando** você souber explicar: cold start; quando Lambda sai mais caro que container; a permissão mínima da função.
 
 ## Fase 4: escala (DynamoDB, Redis)

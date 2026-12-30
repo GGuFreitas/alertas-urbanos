@@ -8,6 +8,8 @@ OPERADOR_SENHA: operador123
 
 # Na IDE, um processo só faz os dois papéis. Suba antes: docker compose up -d db floci
 WORKER_ATIVO: true
+S3_PATH_STYLE: true
+S3_ENDPOINT_PUBLICO: http://localhost:4566
 ALERTAS_TOPICO_ARN: arn:aws:sns:us-east-1:000000000000:alertas
 spring:
   cloud:

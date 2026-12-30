@@ -16,6 +16,9 @@ spring:
       sqs:
         # O padrão cria a fila que não existe, o que esconderia um nome errado.
         queue-not-found-strategy: fail
+      s3:
+        # O Floci só atende com o bucket no caminho da URL. Na AWS, deixe o padrão.
+        path-style-access-enabled: ${S3_PATH_STYLE:false}
 
 management:
   endpoints:
@@ -44,5 +47,10 @@ app:
   alertas:
     topico-arn: ${ALERTAS_TOPICO_ARN}
     intervalo-publicacao: 2s
+  arquivos:
+    fotos: ${FOTOS_BUCKET:alertas-fotos}
+    miniaturas: ${MINIATURAS_BUCKET:alertas-miniaturas}
+    relatorios: ${RELATORIOS_BUCKET:alertas-relatorios}
+    endpoint-publico: ${S3_ENDPOINT_PUBLICO:}
   sensores:
     silencio-maximo: ${SENSOR_SILENCIO_MAXIMO:30m}
