@@ -22,8 +22,7 @@ esperar() { # descrição, segundos, comando
 }
 chamar() { curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$@"; }
 
-esperar "API no ar" 120 "curl -fs $API/actuator/health/readiness"
-esperar "funções publicadas" 180 "docker compose logs funcoes | grep 'status publico'"
+esperar "API no ar" 180 "curl -fs $API/actuator/health/readiness"
 
 REFRESH=$(curl -fsS "$API/api/auth/login" -H 'Content-Type: application/json' \
   -d '{"email":"operador@local.dev","senha":"operador123"}' | campo refreshToken)

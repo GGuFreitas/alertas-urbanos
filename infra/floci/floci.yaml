@@ -1,5 +1,5 @@
 # Emulador da AWS dentro do cluster, só para estudo. Guarda tudo em memória: se o pod reiniciar,
-# as filas voltam vazias.
+# os recursos são recriados, vazios.
 apiVersion: v1
 kind: Service
 metadata:
@@ -26,14 +26,13 @@ spec:
       enableServiceLinks: false
       containers:
         - name: floci
-          image: floci/floci:2.7.0-compat
+          image: alertas-floci:dev   # veja o README: docker build --target base
+          imagePullPolicy: Never
           env:
             - { name: FLOCI_HOSTNAME, value: floci }
-            - { name: FLOCI_STORAGE_MODE, value: memory }
-            - { name: FLOCI_INIT_HOOKS_TIMEOUT_SECONDS, value: "120" }
           ports:
             - containerPort: 4566
-          # O healthcheck da imagem passa depois de 5 s mesmo com os scripts rodando. Este espera eles terminarem.
+          # O healthcheck da imagem passa depois de 5 s mesmo sem os recursos criados. Este espera eles existirem.
           readinessProbe:
             exec:
               command:
@@ -45,9 +44,4 @@ spec:
             timeoutSeconds: 3
           resources:
             requests: { cpu: 100m, memory: 128Mi }
-            limits: { memory: 512Mi }
-          volumeMounts:
-            - { name: scripts, mountPath: /etc/floci/init/ready.d }
-      volumes:
-        - name: scripts
-          configMap: { name: floci-scripts }
+            limits: { memory: 1536Mi }   # o Terraform usa a maior parte, só ao subir

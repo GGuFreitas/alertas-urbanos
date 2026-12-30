@@ -4,7 +4,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.io.File;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -17,7 +20,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.MountableFile;
+import org.testcontainers.images.builder.ImageFromDockerfile;
 
 /**
  * API e worker no mesmo processo, contra PostgreSQL e Floci de verdade. Os containers sobem uma vez para todas
@@ -41,22 +44,32 @@ abstract class AmbienteIT {
     @ServiceConnection
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
 
-    static final GenericContainer<?> floci = new GenericContainer<>("floci/floci:2.7.0-compat")
+    static final GenericContainer<?> floci = new GenericContainer<>(imagemDoFloci())
             .withExposedPorts(4566)
-            .withEnv("FLOCI_STORAGE_MODE", "memory")
-            .withEnv("FLOCI_INIT_HOOKS_TIMEOUT_SECONDS", "120")
-            .withCopyFileToContainer(MountableFile.forHostPath("infra/floci/01-eventos.sh", 0755),
-                    "/etc/floci/init/ready.d/01-eventos.sh")
-            .withCopyFileToContainer(MountableFile.forHostPath("infra/floci/02-buckets.sh", 0755),
-                    "/etc/floci/init/ready.d/02-buckets.sh")
-            // O healthcheck da imagem passa antes de os scripts terminarem
+            // O healthcheck da imagem passa antes de os recursos existirem
             .waitingFor(Wait.forSuccessfulCommand("""
                     bash -c "exec 3<>/dev/tcp/127.0.0.1/4566; printf 'GET /_floci/init HTTP/1.0\\r\\n\\r\\n' >&3; \
-                    cat <&3" | grep -q '"ready":true'""").withStartupTimeout(Duration.ofMinutes(4)));
+                    cat <&3" | grep -q '"ready":true'""").withStartupTimeout(Duration.ofMinutes(5)));
 
     static {
         postgres.start();
         floci.start();
+    }
+
+    /** O mesmo Floci do Compose, sem as funções: os recursos vêm do Terraform que vai para a AWS. */
+    private static ImageFromDockerfile imagemDoFloci() {
+        var imagem = new ImageFromDockerfile("alertas-floci-teste", false)
+                .withFileFromPath("Dockerfile", Path.of("infra/floci/Dockerfile"))
+                .withFileFromPath("infra/floci/criar-recursos.sh", Path.of("infra/floci/criar-recursos.sh"))
+                .withFileFromPath("config/dev.tfvars", Path.of("config/dev.tfvars"))
+                .withTarget("base");
+        for (String pasta : List.of("infra/terraform/fase-2-eventos", "infra/terraform/fase-3-serverless")) {
+            // Só os arquivos da pasta: .terraform tem centenas de megabytes
+            for (File arquivo : new File(pasta).listFiles(File::isFile)) {
+                imagem.withFileFromPath(pasta + "/" + arquivo.getName(), arquivo.toPath());
+            }
+        }
+        return imagem;
     }
 
     @DynamicPropertySource

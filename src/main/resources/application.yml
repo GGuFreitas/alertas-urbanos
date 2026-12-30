@@ -59,9 +59,9 @@ app:
     topico-arn: ${ALERTAS_TOPICO_ARN}
     intervalo-publicacao: 2s
   arquivos:
-    fotos: ${FOTOS_BUCKET:alertas-fotos}
-    miniaturas: ${MINIATURAS_BUCKET:alertas-miniaturas}
-    relatorios: ${RELATORIOS_BUCKET:alertas-relatorios}
+    fotos: ${FOTOS_BUCKET:alertas-fotos-000000000000}
+    miniaturas: ${MINIATURAS_BUCKET:alertas-miniaturas-000000000000}
+    relatorios: ${RELATORIOS_BUCKET:alertas-relatorios-000000000000}
     endpoint-publico: ${S3_ENDPOINT_PUBLICO:}
   sensores:
     silencio-maximo: ${SENSOR_SILENCIO_MAXIMO:30m}

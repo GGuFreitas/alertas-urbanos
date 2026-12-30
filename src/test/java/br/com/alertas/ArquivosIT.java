@@ -45,7 +45,7 @@ class ArquivosIT extends AmbienteIT {
             assertArrayEquals(FOTO, http.send(baixar, BodyHandlers.ofByteArray()).body());
         }
 
-        s3.putObject(p -> p.bucket("alertas-miniaturas")
+        s3.putObject(p -> p.bucket("alertas-miniaturas-000000000000")
                 .key("ocorrencias/" + ocorrencia + "/" + JsonPath.read(envio, "$.id")), RequestBody.fromBytes(FOTO));
         assertNotNull(JsonPath.read(enviar(get(fotos), ana, "", 200), "$[0].miniaturaUrl"));
     }
@@ -68,7 +68,7 @@ class ArquivosIT extends AmbienteIT {
 
     @Test
     void relatorioSoParaOperador() throws Exception {
-        s3.putObject(p -> p.bucket("alertas-relatorios").key("ocorrencias-2026-01.csv"),
+        s3.putObject(p -> p.bucket("alertas-relatorios-000000000000").key("ocorrencias-2026-01.csv"),
                 RequestBody.fromString("uf\n"));
         enviar(get("/api/relatorios/2026-01"), cidadao("ana.relatorio@teste.dev"), "", 403);
         String json = enviar(get("/api/relatorios/2026-01"), operador(), "", 200);
