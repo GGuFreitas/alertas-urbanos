@@ -20,6 +20,11 @@ spring:
         # O Floci só atende com o bucket no caminho da URL. Na AWS, deixe o padrão.
         path-style-access-enabled: ${S3_PATH_STYLE:false}
 
+server:
+  # Atrás do load balancer, o IP de quem chama vem em X-Forwarded-For. O Tomcat só aceita o
+  # cabeçalho de endereços de rede privada, então quem vem da internet não consegue forjar.
+  forward-headers-strategy: native
+
 management:
   endpoints:
     web:
@@ -39,6 +44,10 @@ app:
     validade: 15m          # curto, porque não dá para cancelar um JWT já emitido
   sessao:
     validade: 7d           # prazo do refresh token, contado a partir do login
+  login:
+    maximo-por-conta: 5    # por e-mail e IP
+    maximo-por-ip: 50
+    janela: 15m
   operador-inicial:
     email: ${OPERADOR_EMAIL:}
     senha: ${OPERADOR_SENHA:}

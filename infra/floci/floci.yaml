@@ -30,11 +30,17 @@ spec:
           env:
             - { name: FLOCI_HOSTNAME, value: floci }
             - { name: FLOCI_STORAGE_MODE, value: memory }
+            - { name: FLOCI_INIT_HOOKS_TIMEOUT_SECONDS, value: "120" }
           ports:
             - containerPort: 4566
-          # O healthcheck da imagem só passa depois que os scripts de criação terminam.
+          # O healthcheck da imagem passa depois de 5 s mesmo com os scripts rodando. Este espera eles terminarem.
           readinessProbe:
-            exec: { command: ["/usr/local/bin/healthcheck.sh"] }
+            exec:
+              command:
+                - bash
+                - -c
+                - |
+                  exec 3<>/dev/tcp/127.0.0.1/4566; printf 'GET /_floci/init HTTP/1.0\r\n\r\n' >&3; [[ $(cat <&3) == *'"ready":true'* ]]
             periodSeconds: 5
             timeoutSeconds: 3
           resources:

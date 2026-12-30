@@ -25,15 +25,17 @@ public class AuthService {
     private final JwtEncoder jwt;
     private final JwtProperties props;
     private final SessaoService sessoes;
+    private final LimiteDeLogin limite;
     private final String hashDeNinguem;
 
     public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, JwtEncoder jwt, JwtProperties props,
-            SessaoService sessoes) {
+            SessaoService sessoes, LimiteDeLogin limite) {
         this.usuarios = usuarios;
         this.encoder = encoder;
         this.jwt = jwt;
         this.props = props;
         this.sessoes = sessoes;
+        this.limite = limite;
         this.hashDeNinguem = encoder.encode("ninguem");
     }
 
@@ -47,13 +49,16 @@ public class AuthService {
     }
 
     /** Sem transação: o BCrypt é lento de propósito e seguraria uma conexão do banco à toa. */
-    public Tokens login(String email, String senha) {
+    public Tokens login(String email, String senha, String ip) {
+        String normalizado = normalizar(email);
+        limite.registrarTentativa(normalizado, ip);
         // A mesma resposta, no mesmo tempo, para e-mail inexistente e senha errada: não revela quem tem conta.
-        Usuario usuario = usuarios.findByEmail(normalizar(email)).orElse(null);
+        Usuario usuario = usuarios.findByEmail(normalizado).orElse(null);
         boolean confere = encoder.matches(senha, usuario == null ? hashDeNinguem : usuario.getSenhaHash());
         if (usuario == null || !confere) {
             throw new CredenciaisInvalidasException("E-mail ou senha inválidos");
         }
+        limite.registrarAcerto(normalizado, ip);
         return new Tokens(acesso(usuario), sessoes.abrir(usuario.getId()));
     }
 

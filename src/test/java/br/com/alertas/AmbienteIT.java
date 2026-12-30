@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -43,11 +44,15 @@ abstract class AmbienteIT {
     static final GenericContainer<?> floci = new GenericContainer<>("floci/floci:2.7.0-compat")
             .withExposedPorts(4566)
             .withEnv("FLOCI_STORAGE_MODE", "memory")
+            .withEnv("FLOCI_INIT_HOOKS_TIMEOUT_SECONDS", "120")
             .withCopyFileToContainer(MountableFile.forHostPath("infra/floci/01-eventos.sh", 0755),
                     "/etc/floci/init/ready.d/01-eventos.sh")
             .withCopyFileToContainer(MountableFile.forHostPath("infra/floci/02-buckets.sh", 0755),
                     "/etc/floci/init/ready.d/02-buckets.sh")
-            .waitingFor(Wait.forHealthcheck());
+            // O healthcheck da imagem passa antes de os scripts terminarem
+            .waitingFor(Wait.forSuccessfulCommand("""
+                    bash -c "exec 3<>/dev/tcp/127.0.0.1/4566; printf 'GET /_floci/init HTTP/1.0\\r\\n\\r\\n' >&3; \
+                    cat <&3" | grep -q '"ready":true'""").withStartupTimeout(Duration.ofMinutes(4)));
 
     static {
         postgres.start();
