@@ -15,7 +15,7 @@ public record JwtProperties(String secret, Duration validade) {
             throw new IllegalArgumentException("app.jwt.secret (JWT_SECRET) precisa de pelo menos 32 bytes");
         }
         if (validade == null) {
-            validade = Duration.ofHours(1);
+            validade = Duration.ofMinutes(15);
         }
     }
 

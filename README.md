@@ -35,12 +35,18 @@ curl http://localhost:8080/actuator/health/readiness     # {"status":"UP"}
 
 Para programar pela IDE: `docker compose up -d db floci` e rode `AlertasApplication` com o profile `local`.
 
+### Dev e produção
+
+Floci e AWS usam o mesmo código. Só mudam as variáveis: [config/dev.env](config/dev.env) é o que o Compose usa, e [config/prod.env.exemplo](config/prod.env.exemplo) lista as mesmas para a AWS. Um teste confere que as duas listas batem.
+
 ## 2. Usar a API
 
 | Método e rota | Quem pode | O que faz |
 |---|---|---|
 | `POST /api/auth/registro` | todos | cria usuário (sempre CIDADAO) |
-| `POST /api/auth/login` | todos | devolve o token |
+| `POST /api/auth/login` | todos | devolve o token de acesso (15 min) e o refresh token (7 dias) |
+| `POST /api/auth/renovar` | quem tem o refresh token | troca por um par novo; o antigo deixa de valer |
+| `POST /api/auth/sair` | quem tem o refresh token | encerra a sessão |
 | `GET /api/regioes` | logado | lista regiões |
 | `POST /api/regioes` | OPERADOR | cadastra região |
 | `POST /api/ocorrencias` | logado | registra ocorrência |
@@ -169,7 +175,7 @@ Cria um alerta de custo por e-mail e o repositório de imagens (ECR). Nada aqui 
 
 `infra/terraform/fase-2-eventos` cria as filas, o tópico e o agendamento, também sem custo por hora.
 
-`infra/terraform/fase-3-serverless` cria os buckets, as funções e a API pública. Precisa de uma VPC com o banco já criado, e do jar gerado por `mvn -f funcoes/pom.xml package`.
+`infra/terraform/fase-3-serverless` cria os buckets, as funções e a API pública. Precisa de uma VPC com o RDS já criado e com autenticação do IAM, do usuário de `infra/banco/usuario-funcoes.sql` e do jar gerado por `mvn -f funcoes/pom.xml package`.
 
 ## Onde fica cada coisa
 
@@ -190,6 +196,7 @@ k8s/local/                         manifests do Kubernetes
 k8s/keda/                          worker escalado pela fila
 infra/floci/                       recursos da AWS simulada
 infra/terraform/                   infraestrutura da AWS
+config/                            variáveis de dev e modelo de produção
 docs/adr/                          decisões de arquitetura
 .github/workflows/ci.yml           testes e build a cada push
 ```

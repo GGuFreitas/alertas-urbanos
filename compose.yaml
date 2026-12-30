@@ -3,6 +3,7 @@
 x-app: &app
   build: .
   image: alertas-api:dev
+  env_file: config/dev.env
   depends_on:
     db:
       condition: service_healthy
@@ -12,18 +13,6 @@ x-app: &app
     test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health/readiness"]
     interval: 5s
     start_period: 60s
-
-x-ambiente: &ambiente
-  DB_URL: jdbc:postgresql://db:5432/alertas
-  DB_USER: alertas
-  DB_PASSWORD: alertas
-  JWT_SECRET: somente-para-desenvolvimento-local-0123456789
-  AWS_ENDPOINT_URL: http://floci:4566
-  AWS_REGION: us-east-1
-  AWS_ACCESS_KEY_ID: test
-  AWS_SECRET_ACCESS_KEY: test
-  S3_PATH_STYLE: "true"
-  S3_ENDPOINT_PUBLICO: http://localhost:4566   # o endereço que o navegador alcança
 
 services:
   db:
@@ -56,7 +45,6 @@ services:
   api:
     <<: *app
     environment:
-      <<: *ambiente
       OPERADOR_EMAIL: operador@local.dev
       OPERADOR_SENHA: operador123
     ports: ["127.0.0.1:8080:8080"]
@@ -64,7 +52,6 @@ services:
   worker:
     <<: *app
     environment:
-      <<: *ambiente
       WORKER_ATIVO: "true"
       ALERTAS_TOPICO_ARN: arn:aws:sns:us-east-1:000000000000:alertas
 
@@ -75,7 +62,7 @@ services:
     depends_on:
       floci:
         condition: service_healthy
-    environment: *ambiente
+    env_file: config/dev.env
 
 volumes:
   dados:

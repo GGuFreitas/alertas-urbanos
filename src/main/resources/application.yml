@@ -36,7 +36,9 @@ management:
 app:
   jwt:
     secret: ${JWT_SECRET}
-    validade: 1h
+    validade: 15m          # curto, porque não dá para cancelar um JWT já emitido
+  sessao:
+    validade: 7d           # prazo do refresh token, contado a partir do login
   operador-inicial:
     email: ${OPERADOR_EMAIL:}
     senha: ${OPERADOR_SENHA:}

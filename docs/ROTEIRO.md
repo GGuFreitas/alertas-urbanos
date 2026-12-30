@@ -28,7 +28,7 @@ O sistema cresce em fases. Cada uma resolve um problema que a anterior deixou.
 3. Documentação OpenAPI com springdoc.
 4. Um teste de integração para cada item acima.
 
-**Pronto quando** você souber explicar: liveness x readiness; por que o Flyway cria as tabelas e o Hibernate só valida; o que é N+1 e como o `EntityGraph` evita; o que o `@Version` protege; por que o token não pode ser revogado antes de expirar.
+**Pronto quando** você souber explicar: liveness x readiness; por que o Flyway cria as tabelas e o Hibernate só valida; o que é N+1 e como o `EntityGraph` evita; o que o `@Version` protege; por que o JWT não pode ser revogado antes de expirar, e como o refresh token contorna isso ([ADR 5](adr/0005-sessao-com-refresh-token.md)).
 
 ### Leve para a AWS
 Em `infra/terraform/fase-1`, crie VPC, RDS em sub-rede privada, ECS Fargate e ALB. Faça uma vez pelo console para entender e depois em Terraform. Suba, teste e rode `terraform destroy` no mesmo dia.
@@ -91,7 +91,7 @@ Em `infra/terraform/fase-1`, crie VPC, RDS em sub-rede privada, ECS Fargate e AL
 
 ### Próximos passos
 1. Medir o cold start com e sem SnapStart. O Floci não simula isso: precisa de conta na AWS.
-2. Trocar a senha do banco nas funções por autenticação do IAM no RDS.
+2. Conferir o certificado do RDS nas funções (`sslmode=verify-full`).
 3. Apagar o registro de fotos que nunca foram enviadas.
 
 **Pronto quando** você souber explicar: cold start; quando Lambda sai mais caro que container; a permissão mínima da função.
