@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import br.com.alertas.auth.LimpezaDeSessoes;
+import br.com.alertas.auth.LimpezaDiaria;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -20,7 +20,7 @@ class SessaoIT extends AmbienteIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
-    LimpezaDeSessoes limpeza;
+    LimpezaDiaria limpeza;
 
     @Test
     void renovarTrocaOsDoisTokens() throws Exception {

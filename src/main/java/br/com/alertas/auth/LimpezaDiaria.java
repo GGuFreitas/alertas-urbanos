@@ -8,22 +8,25 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Token expirado já é recusado. Isto só impede a tabela de crescer sem fim. */
+/** O que venceu já é ignorado. Isto só impede as tabelas de crescer sem fim. */
 @Component
 @ConditionalOnProperty("app.worker.ativo")
-public class LimpezaDeSessoes {
+public class LimpezaDiaria {
 
-    private static final Logger log = LoggerFactory.getLogger(LimpezaDeSessoes.class);
+    private static final Logger log = LoggerFactory.getLogger(LimpezaDiaria.class);
 
     private final RefreshTokenRepository tokens;
+    private final LimiteDeLogin limite;
 
-    LimpezaDeSessoes(RefreshTokenRepository tokens) {
+    LimpezaDiaria(RefreshTokenRepository tokens, LimiteDeLogin limite) {
         this.tokens = tokens;
+        this.limite = limite;
     }
 
     @Scheduled(cron = "0 0 3 * * *")
     @Transactional
     public void apagarExpirados() {
-        log.info("{} refresh tokens expirados apagados", tokens.apagarExpiradosAntesDe(Instant.now()));
+        log.info("Apagados: {} refresh tokens e {} contagens de login",
+                tokens.apagarExpiradosAntesDe(Instant.now()), limite.apagarVencidas());
     }
 }

@@ -1,5 +1,6 @@
 package br.com.alertas.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -55,8 +56,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    AuthService.Tokens login(@Valid @RequestBody LoginRequest req) {
-        return service.login(req.email(), req.senha());
+    AuthService.Tokens login(@Valid @RequestBody LoginRequest req, HttpServletRequest http) {
+        return service.login(req.email(), req.senha(), http.getRemoteAddr());
     }
 
     /** O refresh token enviado deixa de valer: guarde o que voltar. */

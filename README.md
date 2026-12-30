@@ -44,7 +44,7 @@ Floci e AWS usam o mesmo código. Só mudam as variáveis: [config/dev.env](conf
 | Método e rota | Quem pode | O que faz |
 |---|---|---|
 | `POST /api/auth/registro` | todos | cria usuário (sempre CIDADAO) |
-| `POST /api/auth/login` | todos | devolve o token de acesso (15 min) e o refresh token (7 dias) |
+| `POST /api/auth/login` | todos | devolve o token de acesso (15 min) e o refresh token (7 dias). Depois de 5 erros, 429 por até 15 min |
 | `POST /api/auth/renovar` | quem tem o refresh token | troca por um par novo; o antigo deixa de valer |
 | `POST /api/auth/sair` | quem tem o refresh token | encerra a sessão |
 | `GET /api/regioes` | logado | lista regiões |
