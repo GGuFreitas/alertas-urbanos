@@ -26,7 +26,7 @@ flowchart LR
 
 ## 1. Rodar com Docker
 
-Precisa só do Docker. Uma função Lambda roda em container próprio, então o Floci recebe acesso ao Docker da sua máquina (`docker.sock`). Use só em ambiente local.
+Precisa só do Docker. A primeira vez demora alguns minutos, para montar as imagens. Depois, cerca de um minuto e meio: ao subir, o Floci cria os recursos com o Terraform. Uma função Lambda roda em container próprio, então o Floci recebe acesso ao Docker da sua máquina (`docker.sock`). Use só em ambiente local.
 
 ```bash
 docker compose up --build
@@ -38,6 +38,8 @@ Para programar pela IDE: `docker compose up -d db floci` e rode `AlertasApplicat
 ### Dev e produção
 
 Floci e AWS usam o mesmo código. Só mudam as variáveis: [config/dev.env](config/dev.env) é o que o Compose usa, e [config/prod.env.exemplo](config/prod.env.exemplo) lista as mesmas para a AWS. Um teste confere que as duas listas batem.
+
+Os recursos também são os mesmos: o Floci aplica o Terraform de `infra/terraform` ([ADR 8](docs/adr/0008-floci-criado-pelo-terraform.md)). Mudam só os valores de [config/dev.tfvars](config/dev.tfvars) e [config/prod.tfvars.exemplo](config/prod.tfvars.exemplo). Mudou o Terraform? Rode `docker compose up --build -d`.
 
 ## 2. Usar a API
 
@@ -130,7 +132,8 @@ Precisa de Docker, [kind](https://kind.sigs.k8s.io) e [kubectl](https://kubernet
 kind create cluster --config k8s/kind-config.yaml
 
 docker build -t alertas-api:dev .
-kind load docker-image alertas-api:dev --name alertas
+docker build -t alertas-floci:dev -f infra/floci/Dockerfile --target base .
+kind load docker-image alertas-api:dev alertas-floci:dev --name alertas
 
 cp k8s/local/secrets.env.example k8s/local/secrets.env    # edite os valores
 kubectl apply -k k8s/local
@@ -139,7 +142,9 @@ kubectl -n alertas get pods -w                            # espere ficar 1/1 Run
 curl http://localhost:8081/actuator/health/readiness
 ```
 
-É normal a API reiniciar uma ou duas vezes na primeira subida: ela tenta conectar antes de o banco ficar pronto, e o Kubernetes tenta de novo.
+A imagem do Floci leva o Terraform e é grande: carregá-la no kind pode demorar alguns minutos.
+
+É normal a API e o worker reiniciarem algumas vezes na primeira subida: eles tentam conectar antes de o banco e as filas ficarem prontos, e o Kubernetes tenta de novo.
 
 Para o autoscaling (HPA) funcionar, instale o metrics-server. A opção extra é necessária só no kind:
 
@@ -175,7 +180,7 @@ Cria um alerta de custo por e-mail e o repositório de imagens (ECR). Nada aqui 
 
 `infra/terraform/fase-2-eventos` cria as filas, o tópico e o agendamento, também sem custo por hora.
 
-`infra/terraform/fase-3-serverless` cria os buckets, as funções e a API pública. Precisa de uma VPC com o RDS já criado e com autenticação do IAM, do usuário de `infra/banco/usuario-funcoes.sql` e do jar gerado por `mvn -f funcoes/pom.xml package`.
+`infra/terraform/fase-3-serverless` cria os buckets, as funções e a API pública. Precisa de uma VPC com o RDS já criado e com autenticação do IAM, do usuário de `infra/banco/usuario-funcoes.sql` e do jar gerado por `mvn -f funcoes/pom.xml package`. Copie `config/prod.tfvars.exemplo` para `config/prod.tfvars`, preencha e rode `terraform apply -var-file=../../../config/prod.tfvars`.
 
 ## Onde fica cada coisa
 
@@ -194,8 +199,8 @@ funcoes/                           funções Lambda, sem Spring
 scripts/ponta-a-ponta.sh           teste do sistema inteiro
 k8s/local/                         manifests do Kubernetes
 k8s/keda/                          worker escalado pela fila
-infra/floci/                       recursos da AWS simulada
-infra/terraform/                   infraestrutura da AWS
+infra/floci/                       AWS simulada, criada pelo Terraform abaixo
+infra/terraform/                   infraestrutura da AWS e do Floci
 config/                            variáveis de dev e modelo de produção
 docs/adr/                          decisões de arquitetura
 .github/workflows/ci.yml           testes e build a cada push
