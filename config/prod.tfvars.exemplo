@@ -1,0 +1,15 @@
+# Terraform da fase 3 na AWS. Copie para prod.tfvars, que fica fora do git, e use:
+# terraform apply -var-file=../../../config/prod.tfvars
+jar = "../../../funcoes/target/funcoes.jar"
+rede = {
+  vpc_id               = "vpc-..."
+  subnet_ids           = ["subnet-..."] # privadas
+  route_table_ids      = ["rtb-..."]    # dessas sub-redes, para o endpoint do S3
+  db_security_group_id = "sg-..."
+  db_resource_id       = "db-..." # DbiResourceId do RDS
+}
+db_url        = "jdbc:postgresql://<endereco-do-rds>:5432/alertas"
+db_usuario    = "alertas_funcoes" # criado por infra/banco/usuario-funcoes.sql
+db_senha      = null              # as funções usam token do IAM
+s3_path_style = false
+tags_api      = {}

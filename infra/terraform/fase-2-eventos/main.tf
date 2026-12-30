@@ -1,4 +1,4 @@
-# Filas, tópico e agendamento. O equivalente local é infra/floci/01-eventos.sh.
+# Filas, tópico e agendamento. O Floci local aplica este mesmo arquivo (infra/floci).
 terraform {
   required_version = ">= 1.9"
   required_providers {

@@ -12,3 +12,4 @@ k8s/local/secrets.env
 *.tfstate
 *.tfstate.*
 *.tfvars
+!config/dev.tfvars

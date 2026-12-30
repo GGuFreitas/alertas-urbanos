@@ -1,5 +1,5 @@
-# Buckets, funções Lambda e API pública. O equivalente local é infra/floci/02-buckets.sh
-# e funcoes/publicar-local.sh. Antes do apply: mvn -f funcoes package
+# Buckets, funções Lambda e API pública. O Floci local aplica estes mesmos arquivos (infra/floci).
+# Antes do apply na AWS: mvn -f funcoes/pom.xml package
 terraform {
   required_version = ">= 1.9"
   required_providers {
@@ -11,7 +11,8 @@ terraform {
 }
 
 provider "aws" {
-  region = var.regiao
+  region            = var.regiao
+  s3_use_path_style = var.s3_path_style
   default_tags {
     tags = { Projeto = "alertas-urbanos" }
   }
@@ -43,7 +44,13 @@ locals {
       variaveis = local.banco
     }
   }
-  banco = { DB_URL = var.db_url, DB_USER = var.db_usuario } # sem senha: a função usa token do IAM
+  # Sem DB_PASSWORD, a função usa token do IAM.
+  banco = merge(
+    { DB_URL = var.db_url, DB_USER = var.db_usuario },
+    var.db_senha == null ? {} : { DB_PASSWORD = var.db_senha },
+  )
+  # No Floci não há VPC, e estes recursos não são criados.
+  redes = var.rede == null ? {} : { rds = var.rede }
 }
 
 # ---------- Buckets ----------
@@ -106,10 +113,10 @@ data "aws_iam_policy_document" "funcao" {
   }
 
   dynamic "statement" {
-    for_each = each.value.na_vpc ? [1] : []
+    for_each = each.value.na_vpc ? local.redes : {}
     content {
       actions   = ["rds-db:connect"]
-      resources = ["arn:aws:rds-db:${var.regiao}:${data.aws_caller_identity.atual.account_id}:dbuser:${var.db_resource_id}/${var.db_usuario}"]
+      resources = ["arn:aws:rds-db:${var.regiao}:${data.aws_caller_identity.atual.account_id}:dbuser:${statement.value.db_resource_id}/${var.db_usuario}"]
     }
   }
 
@@ -139,7 +146,7 @@ resource "aws_iam_role_policy" "funcao" {
 
 # Criar interface de rede na VPC. É a política pronta da AWS para isso.
 resource "aws_iam_role_policy_attachment" "vpc" {
-  for_each   = { for nome, f in local.funcoes : nome => f if f.na_vpc }
+  for_each   = { for nome, f in local.funcoes : nome => f if f.na_vpc && var.rede != null }
   role       = aws_iam_role.funcao[each.key].name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
 }
@@ -147,22 +154,25 @@ resource "aws_iam_role_policy_attachment" "vpc" {
 # ---------- Rede: as funções que leem o banco ficam na VPC dele ----------
 
 resource "aws_security_group" "funcoes" {
+  for_each    = local.redes
   name        = "alertas-funcoes"
   description = "Lambdas que leem o banco"
-  vpc_id      = var.vpc_id
+  vpc_id      = each.value.vpc_id
 }
 
 resource "aws_vpc_security_group_egress_rule" "banco" {
-  security_group_id            = aws_security_group.funcoes.id
-  referenced_security_group_id = var.db_security_group_id
+  for_each                     = local.redes
+  security_group_id            = aws_security_group.funcoes[each.key].id
+  referenced_security_group_id = each.value.db_security_group_id
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432
 }
 
 resource "aws_vpc_security_group_ingress_rule" "banco" {
-  security_group_id            = var.db_security_group_id
-  referenced_security_group_id = aws_security_group.funcoes.id
+  for_each                     = local.redes
+  security_group_id            = each.value.db_security_group_id
+  referenced_security_group_id = aws_security_group.funcoes[each.key].id
   ip_protocol                  = "tcp"
   from_port                    = 5432
   to_port                      = 5432
@@ -170,14 +180,16 @@ resource "aws_vpc_security_group_ingress_rule" "banco" {
 
 # Caminho até o S3 sem NAT Gateway, que cobra por hora. Este endpoint é gratuito.
 resource "aws_vpc_endpoint" "s3" {
-  vpc_id          = var.vpc_id
+  for_each        = local.redes
+  vpc_id          = each.value.vpc_id
   service_name    = "com.amazonaws.${var.regiao}.s3"
-  route_table_ids = var.route_table_ids
+  route_table_ids = each.value.route_table_ids
 }
 
 resource "aws_vpc_security_group_egress_rule" "s3" {
-  security_group_id = aws_security_group.funcoes.id
-  prefix_list_id    = aws_vpc_endpoint.s3.prefix_list_id
+  for_each          = local.redes
+  security_group_id = aws_security_group.funcoes[each.key].id
+  prefix_list_id    = aws_vpc_endpoint.s3[each.key].prefix_list_id
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
@@ -204,14 +216,14 @@ resource "aws_lambda_function" "funcao" {
   }
 
   environment {
-    variables = each.value.variaveis
+    variables = merge(each.value.variaveis, { S3_PATH_STYLE = tostring(var.s3_path_style) })
   }
 
   dynamic "vpc_config" {
-    for_each = each.value.na_vpc ? [1] : []
+    for_each = each.value.na_vpc ? local.redes : {}
     content {
-      subnet_ids         = var.subnet_ids
-      security_group_ids = [aws_security_group.funcoes.id]
+      subnet_ids         = vpc_config.value.subnet_ids
+      security_group_ids = [aws_security_group.funcoes[vpc_config.key].id]
     }
   }
 
@@ -285,6 +297,7 @@ resource "aws_scheduler_schedule" "relatorio" {
 resource "aws_apigatewayv2_api" "publica" {
   name          = "alertas"
   protocol_type = "HTTP"
+  tags          = var.tags_api
 }
 
 resource "aws_apigatewayv2_integration" "status" {
