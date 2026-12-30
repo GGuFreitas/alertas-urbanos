@@ -25,8 +25,11 @@ chamar() { curl -fsS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: applica
 esperar "API no ar" 120 "curl -fs $API/actuator/health/readiness"
 esperar "funções publicadas" 180 "docker compose logs funcoes | grep 'status publico'"
 
-TOKEN=$(curl -fsS "$API/api/auth/login" -H 'Content-Type: application/json' \
-  -d '{"email":"operador@local.dev","senha":"operador123"}' | campo token)
+REFRESH=$(curl -fsS "$API/api/auth/login" -H 'Content-Type: application/json' \
+  -d '{"email":"operador@local.dev","senha":"operador123"}' | campo refreshToken)
+TOKEN=$(curl -fsS "$API/api/auth/renovar" -H 'Content-Type: application/json' \
+  -d "{\"refreshToken\":\"$REFRESH\"}" | campo token)
+ok "login e renovação da sessão"
 N=$(date +%s)
 REGIAO=$(chamar "$API/api/regioes" -d "{\"nome\":\"Teste $N\",\"uf\":\"SP\"}" | campo id)
 
