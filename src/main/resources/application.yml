@@ -11,6 +11,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # quem cria tabela é o Flyway; o Hibernate só confere
+  cloud:
+    aws:
+      sqs:
+        # O padrão cria a fila que não existe, o que esconderia um nome errado.
+        queue-not-found-strategy: fail
 
 management:
   endpoints:
@@ -32,3 +37,12 @@ app:
   operador-inicial:
     email: ${OPERADOR_EMAIL:}
     senha: ${OPERADOR_SENHA:}
+  # A mesma imagem tem dois papéis: API (false) e worker (true).
+  worker:
+    ativo: ${WORKER_ATIVO:false}
+  # Só o worker publica. Sem o ARN, ele falha na subida.
+  alertas:
+    topico-arn: ${ALERTAS_TOPICO_ARN}
+    intervalo-publicacao: 2s
+  sensores:
+    silencio-maximo: ${SENSOR_SILENCIO_MAXIMO:30m}

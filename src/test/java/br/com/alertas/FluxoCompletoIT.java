@@ -8,40 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** Sobe a aplicação inteira contra um PostgreSQL de verdade em container. Precisa do Docker ligado. */
-@Testcontainers
-@AutoConfigureMockMvc
-@SpringBootTest(properties = {
-        "app.jwt.secret=chave-de-teste-com-mais-de-32-bytes-0123456789",
-        "app.operador-inicial.email=operador@teste.dev",
-        "app.operador-inicial.senha=operador123"
-})
-class FluxoCompletoIT {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
-
-    @Autowired
-    MockMvc mvc;
+class FluxoCompletoIT extends AmbienteIT {
 
     @Test
     void cidadaoRegistraEOperadorResolve() throws Exception {
-        enviar(post("/api/auth/registro"), null,
-                "{\"nome\":\"Ana\",\"email\":\"ana@teste.dev\",\"senha\":\"senha-da-ana\"}", 201);
-        String ana = login("ana@teste.dev", "senha-da-ana");
-        String operador = login("operador@teste.dev", "operador123");
+        String ana = cidadao("ana@teste.dev");
+        String operador = operador();
 
         String regiaoJson = "{\"nome\":\"Alto Tietê\",\"uf\":\"SP\"}";
         enviar(post("/api/regioes"), ana, regiaoJson, 403);
@@ -72,20 +45,5 @@ class FluxoCompletoIT {
     @Test
     void probesFicamAbertas() throws Exception {
         mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
-    }
-
-    private String login(String email, String senha) throws Exception {
-        String corpo = "{\"email\":\"%s\",\"senha\":\"%s\"}".formatted(email, senha);
-        return JsonPath.read(enviar(post("/api/auth/login"), null, corpo, 200), "$.token");
-    }
-
-    private String enviar(MockHttpServletRequestBuilder req, String token, String corpo, int esperado)
-            throws Exception {
-        if (token != null) {
-            req.header("Authorization", "Bearer " + token);
-        }
-        return mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content(corpo))
-                .andExpect(status().is(esperado))
-                .andReturn().getResponse().getContentAsString();
     }
 }

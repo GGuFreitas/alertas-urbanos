@@ -1,0 +1,47 @@
+# Emulador da AWS dentro do cluster, só para estudo. Guarda tudo em memória: se o pod reiniciar,
+# as filas voltam vazias.
+apiVersion: v1
+kind: Service
+metadata:
+  name: floci
+spec:
+  selector: { app: floci }
+  ports:
+    - port: 4566
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: floci
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: floci }
+  template:
+    metadata:
+      labels: { app: floci }
+    spec:
+      automountServiceAccountToken: false
+      # Sem isto, o Kubernetes injeta FLOCI_PORT=tcp://... e o Floci lê como se fosse a porta dele.
+      enableServiceLinks: false
+      containers:
+        - name: floci
+          image: floci/floci:2.7.0-compat
+          env:
+            - { name: FLOCI_HOSTNAME, value: floci }
+            - { name: FLOCI_STORAGE_MODE, value: memory }
+          ports:
+            - containerPort: 4566
+          # O healthcheck da imagem só passa depois que os scripts de criação terminam.
+          readinessProbe:
+            exec: { command: ["/usr/local/bin/healthcheck.sh"] }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: scripts, mountPath: /etc/floci/init/ready.d }
+      volumes:
+        - name: scripts
+          configMap: { name: floci-scripts }

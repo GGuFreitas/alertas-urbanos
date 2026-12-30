@@ -31,6 +31,8 @@ public class SegurancaConfig {
                         .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/regioes").hasRole(operador)
                         .requestMatchers(HttpMethod.PATCH, "/api/ocorrencias/*/status").hasRole(operador)
+                        // Leitura crítica dispara alerta: cidadão não pode enviar.
+                        .requestMatchers("/api/sensores/**", "/api/leituras/**", "/api/alertas/**").hasRole(operador)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(conversor())))
                 .build();

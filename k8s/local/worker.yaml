@@ -1,0 +1,52 @@
+# A mesma imagem da API, com outro papel: consome as filas e publica a caixa de saída.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertas-worker
+spec:
+  # Sem "replicas": fica em 1, ou quem decide é o KEDA (k8s/keda).
+  selector:
+    matchLabels: { app: alertas-worker }
+  template:
+    metadata:
+      labels: { app: alertas-worker }
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45   # tempo para terminar as mensagens em andamento
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: worker
+          image: alertas-api:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }   # só para as probes: não há Service
+          envFrom:
+            - configMapRef: { name: api-config }
+            - secretRef: { name: api-segredos }
+          env:
+            - { name: WORKER_ATIVO, value: "true" }
+            - { name: ALERTAS_TOPICO_ARN, value: "arn:aws:sns:us-east-1:000000000000:alertas" }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 640Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}

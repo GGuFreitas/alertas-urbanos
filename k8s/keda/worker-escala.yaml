@@ -1,0 +1,35 @@
+# Chaves de mentira, aceitas pelo Floci. Na AWS, use Pod Identity em vez de chave.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: floci-chaves
+stringData:
+  id: test
+  chave: test
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: floci
+spec:
+  secretTargetRef:
+    - { parameter: awsAccessKeyID, name: floci-chaves, key: id }
+    - { parameter: awsSecretAccessKey, name: floci-chaves, key: chave }
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: alertas-worker
+spec:
+  scaleTargetRef: { name: alertas-worker }
+  # Não vai a zero: o worker também publica a caixa de saída, que não depende da fila.
+  minReplicaCount: 1
+  maxReplicaCount: 5
+  triggers:
+    - type: aws-sqs-queue
+      authenticationRef: { name: floci }
+      metadata:
+        queueURL: http://floci.alertas:4566/000000000000/leituras
+        awsEndpoint: http://floci.alertas:4566
+        awsRegion: us-east-1
+        queueLength: "100"   # alvo de mensagens por réplica

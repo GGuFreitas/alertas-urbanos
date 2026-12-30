@@ -15,11 +15,24 @@
     <artifactId>alertas-api</artifactId>
     <version>0.1.0</version>
     <name>alertas-api</name>
-    <description>Plataforma de alertas e monitoramento - fase 1 (API REST)</description>
+    <description>Plataforma de alertas e monitoramento: API REST e worker de eventos</description>
 
     <properties>
         <java.version>21</java.version>
+        <spring-cloud-aws.version>4.2.2</spring-cloud-aws.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>io.awspring.cloud</groupId>
+                <artifactId>spring-cloud-aws-dependencies</artifactId>
+                <version>${spring-cloud-aws.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -51,6 +64,15 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <!-- Filas (SQS) e tópico (SNS) -->
+        <dependency>
+            <groupId>io.awspring.cloud</groupId>
+            <artifactId>spring-cloud-aws-starter-sqs</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.awspring.cloud</groupId>
+            <artifactId>spring-cloud-aws-starter-sns</artifactId>
         </dependency>
         <!-- Saúde (probes do Kubernetes) e métricas no formato do Prometheus -->
         <dependency>
