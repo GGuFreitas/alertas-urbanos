@@ -46,7 +46,7 @@ Em `infra/terraform/fase-1`, crie VPC, RDS em sub-rede privada, ECS Fargate e AL
 7. Escale o worker pelo tamanho da fila com KEDA.
 
 ### Leia o código nesta ordem
-1. `infra/floci/01-eventos.sh`: filas, tópico e agendamento.
+1. `infra/terraform/fase-2-eventos`: filas, tópico e agendamento.
 2. `Sensor`: quando uma leitura vira alerta, sem Spring.
 3. `LeituraController`, `ConsumidorDeLeituras` e `SensorService`.
 4. `CaixaDeSaida`, `PublicadorDeEventos` e `ConsumidorDeAlertas`.
@@ -79,15 +79,15 @@ Em `infra/terraform/fase-1`, crie VPC, RDS em sub-rede privada, ECS Fargate e AL
 1. `FotoController` e `Arquivos`: a URL pré-assinada.
 2. `MiniaturaHandler` e `Miniatura`, em `funcoes/`.
 3. `RelatorioHandler` e `StatusHandler`.
-4. `funcoes/publicar-local.sh`, ao lado de `infra/terraform/fase-3-serverless`.
-5. As decisões 3 e 4 em [docs/adr](adr).
+4. `infra/terraform/fase-3-serverless`, com `config/dev.tfvars` ao lado de `config/prod.tfvars.exemplo`.
+5. As decisões 3, 4 e 8 em [docs/adr](adr).
 
 ### Quebre de propósito
 | Faça isto | Observe |
 |---|---|
 | Envie um arquivo de texto como `image/png` | a foto aparece sem miniatura, e o motivo está no log da função |
 | Chame `GET /status` depois de 5 minutos parado e de novo em seguida | a primeira chamada é o cold start |
-| Troque `BUCKET_MINIATURAS` para `alertas-fotos` em `publicar-local.sh` | a função se recusa a rodar, em vez de entrar em loop |
+| Na função `miniatura` do Terraform, troque `BUCKET_MINIATURAS` para o bucket `fotos` e rode `docker compose up --build` | a função se recusa a rodar, em vez de entrar em loop |
 
 ### Próximos passos
 1. Medir o cold start com e sem SnapStart. O Floci não simula isso: precisa de conta na AWS.

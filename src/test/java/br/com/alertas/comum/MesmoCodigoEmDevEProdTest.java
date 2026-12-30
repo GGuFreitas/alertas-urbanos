@@ -25,7 +25,7 @@ class MesmoCodigoEmDevEProdTest {
 
     @Test
     void devAssinaUrlDoFloci() throws IOException {
-        assertEquals("http://localhost:4566/alertas-fotos/foto", urlAssinadaCom(DEV));
+        assertEquals("http://localhost:4566/alertas-fotos-000000000000/foto", urlAssinadaCom(DEV));
     }
 
     @Test

@@ -1,0 +1,8 @@
+*
+!config/dev.tfvars
+!funcoes/pom.xml
+!funcoes/src
+!infra/floci/criar-recursos.sh
+!infra/terraform
+**/.terraform
+**/*.tfstate*
