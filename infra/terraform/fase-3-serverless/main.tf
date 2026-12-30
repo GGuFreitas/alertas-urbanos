@@ -43,7 +43,7 @@ locals {
       variaveis = local.banco
     }
   }
-  banco = { DB_URL = var.db_url, DB_USER = var.db_usuario, DB_PASSWORD = var.db_senha }
+  banco = { DB_URL = var.db_url, DB_USER = var.db_usuario } # sem senha: a função usa token do IAM
 }
 
 # ---------- Buckets ----------
@@ -103,6 +103,14 @@ data "aws_iam_policy_document" "funcao" {
   statement {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["${aws_cloudwatch_log_group.funcao[each.key].arn}:*"]
+  }
+
+  dynamic "statement" {
+    for_each = each.value.na_vpc ? [1] : []
+    content {
+      actions   = ["rds-db:connect"]
+      resources = ["arn:aws:rds-db:${var.regiao}:${data.aws_caller_identity.atual.account_id}:dbuser:${var.db_resource_id}/${var.db_usuario}"]
+    }
   }
 
   dynamic "statement" {

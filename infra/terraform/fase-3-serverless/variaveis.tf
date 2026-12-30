@@ -35,11 +35,11 @@ variable "db_url" {
 
 variable "db_usuario" {
   type        = string
-  description = "Use um usuário só com SELECT"
+  default     = "alertas_funcoes"
+  description = "Criado por infra/banco/usuario-funcoes.sql"
 }
 
-variable "db_senha" {
+variable "db_resource_id" {
   type        = string
-  sensitive   = true
-  description = "Fica no estado do Terraform e nas variáveis da função. Não use a senha do dono do banco."
+  description = "DbiResourceId do RDS, como db-ABC123. O banco precisa da autenticação do IAM ligada."
 }
