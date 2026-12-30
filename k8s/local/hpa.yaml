@@ -1,0 +1,24 @@
+# Precisa do metrics-server (o README mostra como instalar no kind).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: alertas-api
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: alertas-api }
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+# Em manutenção de nó, mantém pelo menos 1 pod atendendo.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: alertas-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: alertas-api }

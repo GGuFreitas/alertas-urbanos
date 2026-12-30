@@ -1,0 +1,7 @@
+# Só para rodar na IDE com "docker compose up -d db". Valores de desenvolvimento.
+DB_URL: jdbc:postgresql://localhost:5432/alertas
+DB_USER: alertas
+DB_PASSWORD: alertas
+JWT_SECRET: somente-para-desenvolvimento-local-0123456789
+OPERADOR_EMAIL: operador@local.dev
+OPERADOR_SENHA: operador123
